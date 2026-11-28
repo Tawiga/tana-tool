@@ -808,7 +808,7 @@ textarea{width:100%;min-height:150px;font:inherit;font-size:14px;color:var(--ink
     var manual=function(){ ta.focus(); ta.select(); say('下の文を選んでコピーしてください。'); };
     if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){ say(doneMsg); },manual); } else manual();
   }
-  $('copy').addEventListener('click',function(){ var d=render(); if(!check(d)) return; copyOut(sheetText(d),'コピーしました。記事のAIプロンプトの「棚割チェックシートの内容」に貼ってください。'); });
+  $('copy').addEventListener('click',function(){ var d=render(); if(!check(d)) return; copyOut(sheetText(d),'コピーしました。スマホのメモや、社内での共有に、そのまま貼れます。'); });
   $('copyD1').addEventListener('click',function(){ var d=render(); if(!check(d)) return; copyOut(d1Text(d),'コピーしました。前回の記事のAIプロンプトの「★棚の現状」「★関連カテゴリの市場動向」に貼ってください。'); });
   $('addCat').addEventListener('click',function(){ addCat(); });
   $('addMk').addEventListener('click',function(){ addMk(); });
