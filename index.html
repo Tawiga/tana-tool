@@ -142,7 +142,7 @@ textarea{width:100%;min-height:150px;font:inherit;font-size:14px;color:var(--ink
     <input type="text" id="gateWord" autocomplete="off" autocapitalize="off" spellcheck="false">
     <button type="submit" class="btn main" style="margin-top:12px">ひらく</button>
     <p class="msg" id="gateMsg" role="status" aria-live="polite"></p>
-    <p class="note">このツールと合言葉は、記事を買ってくださった方だけにお渡ししているものです。SNSなどで、URLや合言葉を公開するのは、お控えください。<br>（公開されているのを見つけた場合、ツールの公開を中止することがあります。どうか、良き活用をお願いします。）</p>
+    <p class="note">このツールと合言葉は、記事を買ってくださった方だけにお渡ししているものです。SNSなどで、URLや合言葉を公開するのは、お控えください。<br>（公開が多くなった場合は、合言葉を月に1回、変えていきます。新しい合言葉は、記事の有料部分に書きます。それでも続く場合は、ツールの公開を中止することがあります。どうか、良き活用をお願いします。）</p>
   </form>
 </div>
 <main>
@@ -886,7 +886,7 @@ textarea{width:100%;min-height:150px;font:inherit;font-size:14px;color:var(--ink
   if($('gateForm')) $('gateForm').addEventListener('submit',function(e){
     e.preventDefault();
     if(gh($('gateWord').value)===GATE_HASH){ try{ sessionStorage.setItem('tana_gate',GATE_HASH); }catch(_){} openGate(); }
-    else { $('gateMsg').textContent='合言葉がちがうようです。記事の有料部分の「合言葉」を、もう一度確かめてください。'; }
+    else { $('gateMsg').textContent='合言葉がちがうようです。合言葉は、変わることがあります。記事の有料部分に書いてある、いまの「合言葉」を確かめてください。'; }
   });
   window.__tool={read:read,build:build,sheetText:sheetText,d1Text:d1Text,Z:Z,gh:gh};
 })();
