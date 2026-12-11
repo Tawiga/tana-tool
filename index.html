@@ -799,7 +799,7 @@ textarea{width:100%;min-height:150px;font:inherit;font-size:14px;color:var(--ink
         var blob=new Blob([raw],{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'});
         if(window.__saveFile){ return window.__saveFile(blob,name); }
         saveBlob(blob,name);
-      }).then(function(){ say('できました。パワポに、企業名・原価・売価を書き足してください。'); })
+      }).then(function(){ say('できました。パワポに、企業名・原価・売価を書き足してください。'); logEvent('pptx'); })
         .catch(function(e){ say('パワポを保存できませんでした。（'+(e&&e.message||e)+'）',true); })
         .then(function(){ btn.disabled=false; });
     }catch(e){ btn.disabled=false; say('パワポをつくれませんでした。（'+(e&&e.message||e)+'）',true); }
@@ -809,8 +809,8 @@ textarea{width:100%;min-height:150px;font:inherit;font-size:14px;color:var(--ink
     var manual=function(){ ta.focus(); ta.select(); say('下の文を選んでコピーしてください。'); };
     if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){ say(doneMsg); },manual); } else manual();
   }
-  $('copy').addEventListener('click',function(){ var d=render(); if(!check(d)) return; copyOut(sheetText(d),'コピーしました。スマホのメモや、社内での共有に、そのまま貼れます。'); });
-  $('copyD1').addEventListener('click',function(){ var d=render(); if(!check(d)) return; copyOut(d1Text(d),'コピーしました。前回の記事のAIプロンプトの「★棚の現状」「★関連カテゴリの市場動向」に貼ってください。'); });
+  $('copy').addEventListener('click',function(){ var d=render(); if(!check(d)) return; logEvent('copy'); copyOut(sheetText(d),'コピーしました。スマホのメモや、社内での共有に、そのまま貼れます。'); });
+  $('copyD1').addEventListener('click',function(){ var d=render(); if(!check(d)) return; logEvent('copyD1'); copyOut(d1Text(d),'コピーしました。前回の記事のAIプロンプトの「★棚の現状」「★関連カテゴリの市場動向」に貼ってください。'); });
   $('addCat').addEventListener('click',function(){ addCat(); });
   $('addMk').addEventListener('click',function(){ addMk(); });
   document.addEventListener('click',function(e){
@@ -846,6 +846,7 @@ textarea{width:100%;min-height:150px;font:inherit;font-size:14px;color:var(--ink
   bindGrid($('zgridA'),function(){ if(!Z.after) Z.after={}; return Z.after; },'A');
 
   $('sample').addEventListener('click',function(){
+    logEvent('sample');
     clearRows();
     $('category').value='袋麺';
     $('mkt1').value='物価高で節約志向。安いものと、少し高くても良いものの使い分け（メリハリ）が見える';
@@ -876,6 +877,35 @@ textarea{width:100%;min-height:150px;font:inherit;font-size:14px;color:var(--ink
   for(var i=0;i<3;i++) addCat();
   for(var j=0;j<2;j++) addMk();
   renderZoning(true); render();
+  /* 利用の記録：このツールが使われているかを、作者が確かめるためのもの。
+     送るのは5つだけ＝①できごとの名前（入った・入力例・コピー・パワポ）②このブラウザに振ったランダムな番号 ③端末の種類（スマホかPCか）④何回目の来訪か ⑤合言葉の版。
+     入力した内容（カテゴリ名・数字・メモ）と、合言葉そのものは、送らない。名前・メールアドレスなども取らない。
+     LOG_URL が空なら何も送らない。送れなくても、ツールはそのまま使える。 */
+  var LOG_URL='https://script.google.com/macros/s/AKfycbyMEc4EwhDSM1F-oWtzPI3NMnKXisTsfbCMhelXKJ1bmH3lNqIdbDJU46UTD-xYqyX9gg/exec';
+  var LOG_ON=/^https:\/\/script\.google\.com\/(a\/macros\/[A-Za-z0-9.-]+|macros)\/s\/[A-Za-z0-9_-]+\/exec$/.test(LOG_URL);
+  var LOG_EVENTS={open:1,sample:1,copy:1,copyD1:1,pptx:1}, logSent=0;
+  function rnd8(){
+    try{ var a=new Uint32Array(1); (window.crypto||window.msCrypto).getRandomValues(a); return ('0000000'+a[0].toString(16)).slice(-8); }
+    catch(_){ return ('0000000'+Math.floor(Math.random()*4294967296).toString(16)).slice(-8); }
+  }
+  function logId(){
+    var u=''; try{ u=localStorage.getItem('tana_uid')||''; }catch(_){}
+    if(!/^[0-9a-f]{8}$/.test(u)){ u=rnd8(); try{ localStorage.setItem('tana_uid',u); }catch(_){} }
+    return u;
+  }
+  function logVisit(add){
+    var n=0; try{ n=parseInt(localStorage.getItem('tana_n')||'0',10)||0; if(add){ n=Math.min(n+1,9999); localStorage.setItem('tana_n',String(n)); } }catch(_){}
+    return n;
+  }
+  function logEvent(ev){
+    try{
+      if(!LOG_ON || !LOG_EVENTS[ev] || logSent>=40) return;
+      logSent++;
+      var body=JSON.stringify({e:ev,u:logId(),d:/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'')?'sp':'pc',n:logVisit(ev==='open'),v:GATE_HASH});
+      if(window.fetch){ fetch(LOG_URL,{method:'POST',mode:'no-cors',keepalive:true,credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:body}).catch(function(){}); }
+      else if(navigator.sendBeacon){ navigator.sendBeacon(LOG_URL,body); }
+    }catch(_){}
+  }
   /* 合言葉：記事を買った人だけが知っている言葉。ページの中で照合するだけで、どこにも送らない。
      本気で中身を調べれば分かる程度の、気軽な転載よけ。言葉を変えるときは GATE_HASH を作り直す（作り方/README）。 */
   var GATE_HASH='4afafb7f';
@@ -885,7 +915,7 @@ textarea{width:100%;min-height:150px;font:inherit;font-size:14px;color:var(--ink
   if(passed || GATE_HASH==='' ) openGate();
   if($('gateForm')) $('gateForm').addEventListener('submit',function(e){
     e.preventDefault();
-    if(gh($('gateWord').value)===GATE_HASH){ try{ sessionStorage.setItem('tana_gate',GATE_HASH); }catch(_){} openGate(); }
+    if(gh($('gateWord').value)===GATE_HASH){ try{ sessionStorage.setItem('tana_gate',GATE_HASH); }catch(_){} openGate(); logEvent('open'); }
     else { $('gateMsg').textContent='合言葉がちがうようです。合言葉は、変わることがあります。記事の有料部分に書いてある、いまの「合言葉」を確かめてください。'; }
   });
   window.__tool={read:read,build:build,sheetText:sheetText,d1Text:d1Text,Z:Z,gh:gh};
